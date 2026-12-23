@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>논리 게이트 보안실 방탈출 (AND / OR / NOT)</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Noto+Sans+KR:wght@400;700&display=swap');
+
+  * { box-sizing: border-box; user-select: none; }
+  body {
+    margin: 0;
+    background-color: #070a0f;
+    background-image: 
+      radial-gradient(circle at 50% 20%, rgba(0, 243, 255, 0.08) 0%, transparent 55%),
+      radial-gradient(circle at 80% 80%, rgba(16, 185, 129, 0.06) 0%, transparent 45%),
+      linear-gradient(rgba(0, 243, 255, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 243, 255, 0.03) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+    color: #e0e6ed;
+    font-family: 'Noto Sans KR', sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 16px;
+    position: relative;
+  }
+  .header h1 {
+    font-family: 'Share Tech Mono', monospace;
+    color: #00f3ff;
+    margin: 0;
+    font-size: 30px;
+    letter-spacing: 2px;
+    text-shadow: 0 0 14px rgba(0, 243, 255, 0.6);
+  }
+  .stage-info {
+    font-size: 14px;
+    color: #94a3b8;
+    margin-top: 6px;
+    background: rgba(15, 23, 42, 0.7);
+    padding: 4px 16px;
+    border-radius: 20px;
+    border: 1px solid rgba(0, 243, 255, 0.2);
+    display: inline-block;
+  }
+
+  .game-container {
+    position: relative;
+    width: 820px;
+    height: 460px;
+    background: linear-gradient(145deg, #0e141f, #090d14);
+    border: 2px solid #2b384b;
+    border-radius: 14px;
+    box-shadow: 
+      0 20px 50px rgba(0, 0, 0, 0.85),
+      0 0 25px rgba(0, 243, 255, 0.08),
+      inset 0 0 30px rgba(0, 0, 0, 0.6);
+    overflow: hidden;
+  }
+
+  .game-container::before, .game-container::after {
+    content: "";
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border: 2px solid #00f3ff;
+    opacity: 0.5;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .game-container::before { top: 8px; left: 8px; border-right: none; border-bottom: none; }
+  .game-container::after  { bottom: 8px; right: 8px; border-left: none; border-top: none; }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .switch-panel {
+    position: absolute;
+    left: 20px;
+    top: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    padding: 28px 0;
+  }
+
+  .switch-btn {
+    width: 78px;
+    height: 54px;
+    padding: 5px 8px;
+    border-radius: 8px;
+    border: 2px solid #3b4a61;
+    background: linear-gradient(180deg, #1d2636 0%, #111827 100%);
+    box-shadow: 
+      0 4px 10px rgba(0, 0, 0, 0.6),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .switch-btn:hover { border-color: #64748b; }
+  .switch-btn.on {
+    border-color: #00f3ff;
+    box-shadow: 
+      0 0 16px rgba(0, 243, 255, 0.35),
+      inset 0 0 10px rgba(0, 243, 255, 0.15);
+  }
+
+  .sw-header {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    color: #94a3b8;
+  }
+  .switch-btn.on .sw-header { color: #ffffff; }
+  .sw-led {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #334155;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.8);
+    transition: all 0.15s;
+  }
+  .switch-btn.on .sw-led {
+    background: #00f3ff;
+    box-shadow: 0 0 8px #00f3ff, 0 0 14px #00f3ff;
+  }
+
+  .sw-track {
+    width: 48px;
+    height: 22px;
+    border-radius: 12px;
+    background: #090d14;
+    border: 1px solid #2b384b;
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.9);
+    position: relative;
+    display: flex;
+    align-items: center;
+    padding: 2px;
+  }
+  .sw-thumb {
+    width: 20px;
+    height: 16px;
+    border-radius: 8px;
+    background: linear-gradient(180deg, #64748b, #334155);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+    transform: translateX(0);
+    transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1), background 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: #e2e8f0;
+    font-weight: bold;
+  }
+  .switch-btn.on .sw-thumb {
+    transform: translateX(22px);
+    background: linear-gradient(180deg, #5ef9ff, #00a8b5);
+    color: #070a0f;
+    box-shadow: 0 0 8px rgba(0, 243, 255, 0.8);
+  }
+
+  .action-bar {
+    margin-top: 20px;
+    display: flex;
+    gap: 15px;
+    align-items: center;
+  }
+
+  .unlock-btn {
+    padding: 12px 44px;
+    font-size: 17px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    border: 1px solid rgba(0, 243, 255, 0.5);
+    border-radius: 8px;
+    background: linear-gradient(135deg, #00b4db, #0083b0);
+    color: white;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(0, 180, 219, 0.35);
+    transition: transform 0.1s, filter 0.2s, box-shadow 0.2s;
+  }
+  .unlock-btn:hover {
+    filter: brightness(1.12);
+    box-shadow: 0 6px 26px rgba(0, 243, 255, 0.55);
+  }
+  .unlock-btn:active { transform: scale(0.96); }
+
+  .message-box {
+    position: absolute;
+    inset: 0;
+    background: rgba(7, 10, 15, 0.9);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    z-index: 10;
+    backdrop-filter: blur(5px);
+  }
+  .message-box.show { display: flex; }
+  .message-box h2 { font-size: 32px; margin: 0 0 10px; font-family: 'Share Tech Mono', monospace; }
+  .message-box p { font-size: 16px; color: #cbd5e1; margin: 0 0 25px; }
+  .msg-btn {
+    padding: 10px 28px;
+    font-size: 16px;
+    font-weight: bold;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    background: #00f3ff;
+    color: #070a0f;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translate(0, 0); }
+    20% { transform: translate(-8px, 4px); }
+    40% { transform: translate(8px, -4px); }
+    60% { transform: translate(-6px, -4px); }
+    80% { transform: translate(6px, 4px); }
+  }
+  .shake { animation: shake 0.4s ease-in-out; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>LOGIC GATE ESCAPE // AND · OR · NOT</h1>
+  <div class="stage-info" id="stageInfo">STAGE 1 / 5 : 금고 문을 개방하라 (DOOR = 1, TRAP = 0)</div>
+</div>
+
+<div class="game-container" id="gameContainer">
+  <canvas id="circuitCanvas" width="820" height="460"></canvas>
+  <div class="switch-panel" id="switchPanel"></div>
+
+  <div class="message-box" id="messageBox">
+    <h2 id="msgTitle">ACCESS GRANTED</h2>
+    <p id="msgDesc">보안 잠금이 해제되었습니다!</p>
+    <button class="msg-btn" id="msgBtn">다음 구역으로</button>
+  </div>
+</div>
+
+<div class="action-bar">
+  <button class="unlock-btn" id="unlockBtn">확인</button>
+</div>
+
+<script>
+const canvas = document.getElementById('circuitCanvas');
+const ctx = canvas.getContext('2d');
+const switchPanel = document.getElementById('switchPanel');
+const stageInfo = document.getElementById('stageInfo');
+const messageBox = document.getElementById('messageBox');
+const msgTitle = document.getElementById('msgTitle');
+const msgDesc = document.getElementById('msgDesc');
+const msgBtn = document.getElementById('msgBtn');
+const gameContainer = document.getElementById('gameContainer');
+
+let currentStage = 0;
+let animTime = 0;
+let laserActive = false;
+
+const stages = [
+  {
+    title: "STAGE 1 / 5 : 기본 이중 잠금",
+    hint: "목표: DOOR(초록)는 1, TRAP(빨강)은 0 상태를 만드세요.",
+    inputs: [0, 0, 0],
+    gates: [
+      { id: 'G1', type: 'AND', x: 310, y: 120, in1: 'IN0', in2: 'IN1' },
+      { id: 'G2', type: 'NOT', x: 310, y: 320, in1: 'IN2' },
+      { id: 'G3', type: 'AND', x: 520, y: 170, in1: 'G1', in2: 'G2' },
+      { id: 'G4', type: 'AND', x: 520, y: 330, in1: 'IN1', in2: 'IN2' }
+    ],
+    doorSource: 'G3',
+    trapSource: 'G4'
+  },
+  {
+    title: "STAGE 2 / 5 : 우회 경로와 차단",
+    hint: "OR 게이트로 전력을 연결하되, TRAP 회로의 AND 조건을 피하세요.",
+    inputs: [0, 0, 0, 0],
+    gates: [
+      { id: 'G1', type: 'OR',  x: 280, y: 100, in1: 'IN0', in2: 'IN1' },
+      { id: 'G2', type: 'NOT', x: 280, y: 230, in1: 'IN2' },
+      { id: 'G3', type: 'AND', x: 280, y: 360, in1: 'IN1', in2: 'IN3' },
+      { id: 'G4', type: 'AND', x: 460, y: 155, in1: 'G1', in2: 'G2' },
+      { id: 'G5', type: 'AND', x: 610, y: 210, in1: 'G4', in2: 'IN3' },
+      { id: 'G6', type: 'OR',  x: 490, y: 350, in1: 'G3', in2: 'IN2' }
+    ],
+    doorSource: 'G5',
+    trapSource: 'G6'
+  },
+  {
+    title: "STAGE 3 / 5 : 중앙 통제실 다단 회로",
+    hint: "모든 입력이 서로 얽혀 있습니다. 출력단부터 역추적해 보세요!",
+    inputs: [0, 0, 0, 0],
+    gates: [
+      { id: 'G1', type: 'NOT', x: 245, y: 85,  in1: 'IN0' },
+      { id: 'G2', type: 'AND', x: 245, y: 205, in1: 'IN1', in2: 'IN2' },
+      { id: 'G3', type: 'OR',  x: 245, y: 345, in1: 'IN2', in2: 'IN3' },
+      { id: 'G4', type: 'OR',  x: 425, y: 130, in1: 'G1', in2: 'G2' },
+      { id: 'G5', type: 'NOT', x: 425, y: 265, in1: 'IN3' },
+      { id: 'G6', type: 'AND', x: 425, y: 380, in1: 'IN0', in2: 'G3' },
+      { id: 'G7', type: 'AND', x: 595, y: 185, in1: 'G4', in2: 'G5' }
+    ],
+    doorSource: 'G7',
+    trapSource: 'G6'
+  },
+  {
+    title: "STAGE 4 / 5 : 이중 함정 우회",
+    hint: "두 개의 함정 조건(OR)을 동시에 0으로 유지해야 합니다.",
+    inputs: [0, 0, 0, 0],
+    gates: [
+      { id: 'G1', type: 'AND', x: 250, y: 90,  in1: 'IN0', in2: 'IN1' },
+      { id: 'G2', type: 'NOT', x: 250, y: 195, in1: 'IN2' },
+      { id: 'G3', type: 'OR',  x: 250, y: 300, in1: 'IN1', in2: 'IN3' },
+      { id: 'G4', type: 'NOT', x: 250, y: 395, in1: 'IN0' },
+      { id: 'G5', type: 'OR',  x: 430, y: 135, in1: 'G1', in2: 'G2' },
+      { id: 'G6', type: 'AND', x: 430, y: 345, in1: 'G3', in2: 'G4' }, // TRAP1
+      { id: 'G7', type: 'AND', x: 595, y: 170, in1: 'G5', in2: 'IN3' }, // DOOR
+      { id: 'G8', type: 'OR',  x: 595, y: 345, in1: 'G6', in2: 'IN2' }  // TRAP
+    ],
+    doorSource: 'G7',
+    trapSource: 'G8'
+  },
+  {
+    title: "STAGE 5 / 5 : 최종 보안 코어 (스위치 5개)",
+    hint: "마지막 관문입니다! SW0~SW4를 조합해 탈출구를 여세요.",
+    inputs: [0, 0, 0, 0, 0],
+    gates: [
+      { id: 'G1', type: 'AND', x: 235, y: 75,  in1: 'IN0', in2: 'IN1' },
+      { id: 'G2', type: 'NOT', x: 235, y: 165, in1: 'IN2' },
+      { id: 'G3', type: 'OR',  x: 235, y: 265, in1: 'IN2', in2: 'IN3' },
+      { id: 'G4', type: 'AND', x: 235, y: 375, in1: 'IN3', in2: 'IN4' },
+      { id: 'G5', type: 'OR',  x: 410, y: 115, in1: 'G1', in2: 'G2' },
+      { id: 'G6', type: 'NOT', x: 410, y: 235, in1: 'IN4' },
+      { id: 'G7', type: 'AND', x: 410, y: 350, in1: 'G3', in2: 'IN0' },
+      { id: 'G8', type: 'AND', x: 590, y: 160, in1: 'G5', in2: 'G6' }, // DOOR
+      { id: 'G9', type: 'OR',  x: 590, y: 355, in1: 'G7', in2: 'G4' }  // TRAP
+    ],
+    doorSource: 'G8',
+    trapSource: 'G9'
+  }
+];
+
+function createSwitchHTML(index, val) {
+  return `
+    <div class="sw-header">
+      <span>SW${index}</span>
+      <span class="sw-led"></span>
+    </div>
+    <div class="sw-track">
+      <div class="sw-thumb">${val}</div>
+    </div>
+  `;
+}
+
+function initStage(idx) {
+  currentStage = idx;
+  laserActive = false;
+  messageBox.classList.remove('show');
+  const stage = stages[idx];
+  stageInfo.textContent = `${stage.title} — ${stage.hint}`;
+
+  switchPanel.innerHTML = '';
+  stage.inputs.forEach((val, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'switch-btn' + (val ? ' on' : '');
+    btn.innerHTML = createSwitchHTML(i, val);
+    btn.onclick = () => {
+      stage.inputs[i] = stage.inputs[i] ? 0 : 1;
+      const newVal = stage.inputs[i];
+      btn.className = 'switch-btn' + (newVal ? ' on' : '');
+      btn.innerHTML = createSwitchHTML(i, newVal);
+    };
+    switchPanel.appendChild(btn);
+  });
+}
+
+function evaluateCircuit(stage) {
+  const values = {};
+  stage.inputs.forEach((v, i) => values[`IN${i}`] = v);
+
+  stage.gates.forEach(g => {
+    const a = values[g.in1] || 0;
+    const b = g.in2 ? (values[g.in2] || 0) : 0;
+    switch (g.type) {
+      case 'AND': values[g.id] = (a && b) ? 1 : 0; break;
+      case 'OR':  values[g.id] = (a || b) ? 1 : 0; break;
+      case 'NOT': values[g.id] = a ? 0 : 1; break;
+    }
+  });
+  return values;
+}
+
+function getPointOnOrthoPath(x1, y1, midX, y2, x2, t) {
+  const len1 = Math.abs(midX - x1);
+  const len2 = Math.abs(y2 - y1);
+  const len3 = Math.abs(x2 - midX);
+  const totalLen = len1 + len2 + len3;
+  let dist = t * totalLen;
+
+  if (dist <= len1) {
+    return { x: x1 + Math.sign(midX - x1) * dist, y: y1 };
+  }
+  dist -= len1;
+  if (dist <= len2) {
+    return { x: midX, y: y1 + Math.sign(y2 - y1) * dist };
+  }
+  dist -= len2;
+  return { x: midX + Math.sign(x2 - midX) * dist, y: y2 };
+}
+
+function drawWire(x1, y1, x2, y2, active, isTrap = false) {
+  const midX = (x1 + x2) / 2;
+  const activeColor = isTrap ? '#ff2a5f' : '#00f3ff';
+  const glowColor = isTrap ? 'rgba(255, 42, 95, 0.85)' : 'rgba(0, 243, 255, 0.85)';
+
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(midX, y1);
+  ctx.lineTo(midX, y2);
+  ctx.lineTo(x2, y2);
+  ctx.lineJoin = 'round';
+
+  if (active) {
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = activeColor;
+    ctx.shadowColor = glowColor;
+    ctx.shadowBlur = 12;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    const lenTotal = Math.abs(midX - x1) + Math.abs(y2 - y1) + Math.abs(x2 - midX);
+    const particleSpacing = 45;
+    const count = Math.max(2, Math.floor(lenTotal / particleSpacing));
+    const speed = isTrap ? 0.9 : 0.55;
+
+    for (let i = 0; i < count; i++) {
+      const t = ((animTime * speed) + (i / count)) % 1;
+      const pos = getPointOnOrthoPath(x1, y1, midX, y2, x2, t);
+
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowColor = activeColor;
+      ctx.shadowBlur = 10;
+      ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+  } else {
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#232d3f';
+    ctx.stroke();
+  }
+
+  drawPin(x1, y1, active, activeColor);
+  drawPin(x2, y2, active, activeColor);
+}
+
+function drawPin(x, y, active, color) {
+  ctx.beginPath();
+  ctx.arc(x, y, active ? 3.5 : 2.5, 0, Math.PI * 2);
+  ctx.fillStyle = active ? '#ffffff' : '#334155';
+  if (active) {
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 8;
+  }
+  ctx.fill();
+  ctx.shadowBlur = 0;
+}
+
+function drawGate(g, outVal) {
+  const w = 68, h = 44;
+  ctx.fillStyle = outVal ? '#142636' : '#161d29';
+  ctx.strokeStyle = outVal ? '#00f3ff' : '#475569';
+  ctx.lineWidth = outVal ? 2.5 : 2;
+
+  if (outVal) {
+    ctx.shadowColor = 'rgba(0, 243, 255, 0.5)';
+    ctx.shadowBlur = 14;
+  }
+
+  ctx.beginPath();
+  ctx.roundRect(g.x - w/2, g.y - h/2, w, h, 8);
+  ctx.fill();
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  ctx.fillStyle = outVal ? '#ffffff' : '#94a3b8';
+  ctx.font = 'bold 15px "Share Tech Mono", monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(g.type, g.x, g.y);
+}
+
+function drawTerminal(x, y, label, active, isTrap) {
+  const w = 95, h = 54;
+  const activeColor = isTrap ? '#ff2a5f' : '#10b981';
+
+  ctx.fillStyle = active ? (isTrap ? 'rgba(255,42,95,0.22)' : 'rgba(16,185,129,0.22)') : '#161d29';
+  ctx.strokeStyle = active ? activeColor : '#475569';
+  ctx.lineWidth = active ? 3 : 2;
+
+  if (active) {
+    ctx.shadowColor = activeColor;
+    ctx.shadowBlur = 18;
+  }
+
+  ctx.beginPath();
+  ctx.roundRect(x - w/2, y - h/2, w, h, 10);
+  ctx.fill();
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  ctx.fillStyle = active ? '#ffffff' : '#64748b';
+  ctx.font = 'bold 14px "Share Tech Mono", monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(label, x, y - 8);
+  ctx.font = 'bold 16px "Share Tech Mono", monospace';
+  ctx.fillStyle = active ? activeColor : '#64748b';
+  ctx.fillText(active ? (isTrap ? 'ARMED!' : 'READY') : 'LOCKED', x, y + 12);
+}
+
+function render() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  ctx.strokeStyle = 'rgba(0, 243, 255, 0.04)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < canvas.width; x += 30) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+  }
+  for (let y = 0; y < canvas.height; y += 30) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+  }
+
+  ctx.strokeStyle = 'rgba(0, 243, 255, 0.12)';
+  ctx.setLineDash([4, 6]);
+  ctx.beginPath();
+  ctx.moveTo(118, 20);
+  ctx.lineTo(118, canvas.height - 20);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  const stage = stages[currentStage];
+  const values = evaluateCircuit(stage);
+
+  const nodePos = {};
+  const totalIn = stage.inputs.length;
+  const stepY = (canvas.height - 56) / totalIn;
+  stage.inputs.forEach((_, i) => {
+    nodePos[`IN${i}`] = { x: 100, y: 28 + stepY * (i + 0.5) };
+  });
+  stage.gates.forEach(g => {
+    nodePos[g.id] = { x: g.x, y: g.y };
+  });
+
+  stage.gates.forEach(g => {
+    const p1 = nodePos[g.in1];
+    const startX = g.in1.startsWith('IN') ? p1.x : p1.x + 34;
+    if (g.type === 'NOT') {
+      drawWire(startX, p1.y, g.x - 34, g.y, values[g.in1]);
+    } else {
+      const p2 = nodePos[g.in2];
+      const startX2 = g.in2.startsWith('IN') ? p2.x : p2.x + 34;
+      drawWire(startX, p1.y, g.x - 34, g.y - 10, values[g.in1]);
+      drawWire(startX2, p2.y, g.x - 34, g.y + 10, values[g.in2]);
+    }
+  });
+
+  const doorPos = { x: 745, y: 160 };
+  const trapPos = { x: 745, y: 330 };
+  const doorSrc = nodePos[stage.doorSource];
+  const trapSrc = nodePos[stage.trapSource];
+  const doorVal = values[stage.doorSource];
+  const trapVal = values[stage.trapSource];
+
+  drawWire(doorSrc.x + 34, doorSrc.y, doorPos.x - 47, doorPos.y, doorVal, false);
+  drawWire(trapSrc.x + 34, trapSrc.y, trapPos.x - 47, trapPos.y, trapVal, true);
+
+  stage.gates.forEach(g => drawGate(g, values[g.id]));
+  drawTerminal(doorPos.x, doorPos.y, 'DOOR', doorVal, false);
+  drawTerminal(trapPos.x, trapPos.y, 'TRAP', trapVal, true);
+
+  if (laserActive) {
+    ctx.strokeStyle = '#ff0044';
+    ctx.lineWidth = 6;
+    ctx.shadowColor = '#ff0044';
+    ctx.shadowBlur = 20;
+    for (let i = 0; i < 5; i++) {
+      ctx.beginPath();
+      ctx.moveTo(0, 50 + i * 90);
+      ctx.lineTo(canvas.width, 410 - i * 90);
+      ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
+  }
+
+  animTime += 0.016;
+  requestAnimationFrame(render);
+}
+
+document.getElementById('unlockBtn').onclick = () => {
+  const stage = stages[currentStage];
+  const values = evaluateCircuit(stage);
+  const doorOpen = values[stage.doorSource] === 1;
+  const trapTriggered = values[stage.trapSource] === 1;
+
+  if (trapTriggered) {
+    laserActive = true;
+    gameContainer.classList.remove('shake');
+    void gameContainer.offsetWidth;
+    gameContainer.classList.add('shake');
+
+    setTimeout(() => {
+      msgTitle.textContent = "⚠️ LASER TRAP TRIGGERED!";
+      msgTitle.style.color = "#ff2a5f";
+      msgDesc.textContent = "함정 회로(TRAP)에 전류가 인가되어 방어 레이저가 발사되었습니다!";
+      msgBtn.textContent = "회로 초기화 및 재도전";
+      msgBtn.style.background = "#ff2a5f";
+      msgBtn.style.color = "#fff";
+      msgBtn.onclick = () => initStage(currentStage);
+      messageBox.classList.add('show');
+    }, 450);
+
+  } else if (doorOpen) {
+    msgTitle.textContent = "🔓 ACCESS GRANTED";
+    msgTitle.style.color = "#10b981";
+    if (currentStage < stages.length - 1) {
+      msgDesc.textContent = "함정을 피하고 잠금장치를 정확히 해제했습니다!";
+      msgBtn.textContent = "다음 보안 구역으로 이동";
+      msgBtn.style.background = "#10b981";
+      msgBtn.style.color = "#070a0f";
+      msgBtn.onclick = () => initStage(currentStage + 1);
+    } else {
+      msgDesc.textContent = "축하합니다! 5개의 모든 보안 구역 논리 회로를 해킹하고 탈출했습니다.";
+      msgBtn.textContent = "처음부터 다시 플레이";
+      msgBtn.style.background = "#00f3ff";
+      msgBtn.style.color = "#070a0f";
+      msgBtn.onclick = () => initStage(0);
+    }
+    messageBox.classList.add('show');
+
+  } else {
+    gameContainer.classList.remove('shake');
+    void gameContainer.offsetWidth;
+    gameContainer.classList.add('shake');
+    stageInfo.textContent = "❌ 전력이 부족합니다! DOOR 터미널에 1(READY) 신호가 들어가야 합니다.";
+    stageInfo.style.color = "#fbbf24";
+    setTimeout(() => {
+      stageInfo.textContent = `${stage.title} — ${stage.hint}`;
+      stageInfo.style.color = "#94a3b8";
+    }, 2000);
+  }
+};
+
+initStage(0);
+render();
+</script>
+</body>
+</html>
